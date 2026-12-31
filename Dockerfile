@@ -2,32 +2,28 @@
 FROM node:20-alpine AS builder
 WORKDIR /app
 
-# Copy dependency manifests
 COPY package.json package-lock.json ./
-
-# Install dependencies cleanly
 RUN npm ci
 
-# Copy project source files
 COPY . .
-
-# Build production bundle
 RUN npm run build
 
 # Production stage
-FROM nginx:alpine AS runner
+FROM node:20-alpine AS runner
+WORKDIR /app
 
-# Copy custom Nginx configuration
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+ENV NODE_ENV=production
+ENV PORT=3000
+ENV DATA_FILE=/data/pto-data.json
 
-# Copy compiled assets from builder
-COPY --from=builder /app/dist /usr/share/nginx/html
+COPY --from=builder /app/dist ./dist
+COPY server ./server
 
-# Expose HTTP port
-EXPOSE 80
+RUN mkdir -p /data
 
-# Health check
+EXPOSE 3000
+
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-  CMD wget -qO- http://127.0.0.1/healthz || exit 1
+  CMD wget -qO- http://127.0.0.1:3000/healthz || exit 1
 
-CMD ["nginx", "-g", "daemon off;"]
+CMD ["node", "server/index.mjs"]

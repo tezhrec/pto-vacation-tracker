@@ -3,12 +3,14 @@ export interface UserSettings {
   hoursPerDay: number;
   darkMode: boolean;
   autoWeekendFloatingHolidays?: boolean;
+  excludedFloatingHolidays?: string[];
 }
 
 export interface SelectedDay {
   date: string;
   isFederalHoliday: boolean;
   isHalfDay?: boolean;
+  isFloatingHoliday?: boolean;
 }
 
 export interface FederalHoliday {
@@ -25,4 +27,16 @@ export interface FloatingHoliday {
   day: number;
   dayOfWeek: 'Saturday' | 'Sunday';
   hours: number;
+}
+
+export interface UserSummary {
+  id: string;
+  name: string;
+}
+
+export interface UserData {
+  id: string;
+  name: string;
+  settings: UserSettings;
+  selectedDays: SelectedDay[];
 }

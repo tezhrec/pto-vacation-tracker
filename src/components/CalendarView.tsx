@@ -9,9 +9,19 @@ interface CalendarViewProps {
   onDayToggle: (dateString: string) => void;
   onHalfDayToggle: (dateString: string) => void;
   federalHolidayDates: Set<string>;
+  hoursPerDay?: number;
+  hasFloatingHours?: boolean;
 }
 
-export function CalendarView({ year, selectedDays, onDayToggle, onHalfDayToggle, federalHolidayDates }: CalendarViewProps) {
+export function CalendarView({
+  year,
+  selectedDays,
+  onDayToggle,
+  onHalfDayToggle,
+  federalHolidayDates,
+  hoursPerDay = 8,
+  hasFloatingHours = false,
+}: CalendarViewProps) {
   const [currentMonth, setCurrentMonth] = useState(new Date().getMonth());
 
   const vacationDaysList = useMemo(() => {
@@ -28,6 +38,7 @@ export function CalendarView({ year, selectedDays, onDayToggle, onHalfDayToggle,
           monthName: MONTH_NAMES[date.getMonth()],
           dayOfWeek: date.toLocaleDateString('en-US', { weekday: 'short' }),
           isHalfDay: d.isHalfDay || false,
+          isFloatingHoliday: d.isFloatingHoliday || false,
         };
       })
       .sort((a, b) => a.dateObj.getTime() - b.dateObj.getTime());
@@ -36,7 +47,7 @@ export function CalendarView({ year, selectedDays, onDayToggle, onHalfDayToggle,
   const daysInMonth = getDaysInMonth(year, currentMonth);
   const firstDayOfMonth = getFirstDayOfMonth(year, currentMonth);
 
-  const selectedDatesSet = new Set(selectedDays.map(d => d.date));
+  const selectedDaysMap = new Map(selectedDays.map(d => [d.date, d]));
 
   const days = [];
   for (let i = 0; i < firstDayOfMonth; i++) {
@@ -46,7 +57,9 @@ export function CalendarView({ year, selectedDays, onDayToggle, onHalfDayToggle,
   for (let day = 1; day <= daysInMonth; day++) {
     const date = new Date(year, currentMonth, day);
     const dateString = formatDate(date);
-    const isSelected = selectedDatesSet.has(dateString);
+    const selectedDay = selectedDaysMap.get(dateString);
+    const isSelected = Boolean(selectedDay);
+    const isFloating = Boolean(selectedDay?.isFloatingHoliday);
     const isFederalHoliday = federalHolidayDates.has(dateString);
     const isWeekendDay = isWeekend(date);
 
@@ -57,7 +70,8 @@ export function CalendarView({ year, selectedDays, onDayToggle, onHalfDayToggle,
         className={`
           aspect-square rounded-lg border-2 transition-all duration-200 hover:scale-105
           ${isSelected && isFederalHoliday ? 'bg-emerald-500 border-emerald-600 text-white font-semibold' : ''}
-          ${isSelected && !isFederalHoliday ? 'bg-blue-500 border-blue-600 text-white font-semibold' : ''}
+          ${isSelected && !isFederalHoliday && isFloating ? 'bg-purple-500 border-purple-600 text-white font-semibold' : ''}
+          ${isSelected && !isFederalHoliday && !isFloating ? 'bg-blue-500 border-blue-600 text-white font-semibold' : ''}
           ${!isSelected && isFederalHoliday ? 'bg-emerald-50 dark:bg-emerald-900 border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300' : ''}
           ${!isSelected && !isFederalHoliday && isWeekendDay ? 'bg-gray-100 dark:bg-gray-700 border-gray-200 dark:border-gray-600 text-gray-500 dark:text-gray-400' : ''}
           ${!isSelected && !isFederalHoliday && !isWeekendDay ? 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:border-blue-300 dark:hover:border-blue-500' : ''}
@@ -118,19 +132,30 @@ export function CalendarView({ year, selectedDays, onDayToggle, onHalfDayToggle,
         {days}
       </div>
 
-      <div className="mt-6 flex flex-wrap gap-4 text-sm">
-        <div className="flex items-center gap-2">
-          <div className="w-4 h-4 bg-blue-500 rounded"></div>
-          <span className="text-gray-600 dark:text-gray-400">Vacation Day</span>
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-4 text-sm">
+        <div className="flex flex-wrap gap-4">
+          <div className="flex items-center gap-2">
+            <div className="w-4 h-4 bg-blue-500 rounded"></div>
+            <span className="text-gray-600 dark:text-gray-400">Vacation Day (PTO)</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="w-4 h-4 bg-purple-500 rounded"></div>
+            <span className="text-gray-600 dark:text-gray-400">Floating Holiday</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="w-4 h-4 bg-emerald-500 rounded"></div>
+            <span className="text-gray-600 dark:text-gray-400">Federal Holiday</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="w-4 h-4 bg-gray-100 dark:bg-gray-700 border-2 border-gray-200 dark:border-gray-600 rounded"></div>
+            <span className="text-gray-600 dark:text-gray-400">Weekend</span>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <div className="w-4 h-4 bg-emerald-500 rounded"></div>
-          <span className="text-gray-600 dark:text-gray-400">Federal Holiday</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <div className="w-4 h-4 bg-gray-100 dark:bg-gray-700 border-2 border-gray-200 dark:border-gray-600 rounded"></div>
-          <span className="text-gray-600 dark:text-gray-400">Weekend</span>
-        </div>
+        {hasFloatingHours && (
+          <span className="text-xs text-gray-500 dark:text-gray-400">
+            Click a day to cycle: PTO → Floating → Clear
+          </span>
+        )}
       </div>
 
       {vacationDaysList.length > 0 && (
@@ -138,39 +163,76 @@ export function CalendarView({ year, selectedDays, onDayToggle, onHalfDayToggle,
           <div className="flex items-center gap-2 mb-3">
             <Calendar className="w-4 h-4 text-blue-600 dark:text-blue-400" />
             <h3 className="text-sm font-semibold text-gray-800 dark:text-gray-200">
-              Selected Vacation Days ({vacationDaysList.length})
+              Selected Time Off ({vacationDaysList.length})
             </h3>
           </div>
           <div className="space-y-2">
             {vacationDaysList.map((day) => (
               <div
                 key={day.date}
-                className="flex items-center gap-2 px-3 py-2 bg-blue-50 dark:bg-blue-900/20 rounded-lg group"
+                className={`flex items-center gap-2 px-3 py-2 rounded-lg group ${
+                  day.isFloatingHoliday
+                    ? 'bg-purple-50 dark:bg-purple-900/20'
+                    : 'bg-blue-50 dark:bg-blue-900/20'
+                }`}
               >
                 <button
                   onClick={() => setCurrentMonth(day.month)}
-                  className="flex items-center gap-2 flex-1 hover:bg-blue-100 dark:hover:bg-blue-900/30 rounded-lg transition-colors text-left px-1 -mx-1 py-1"
+                  className={`flex items-center gap-2 flex-1 rounded-lg transition-colors text-left px-1 -mx-1 py-1 ${
+                    day.isFloatingHoliday
+                      ? 'hover:bg-purple-100 dark:hover:bg-purple-900/30'
+                      : 'hover:bg-blue-100 dark:hover:bg-blue-900/30'
+                  }`}
                 >
                   <div className="flex-1">
-                    <div className="text-xs font-medium text-blue-600 dark:text-blue-400">
-                      {day.dayOfWeek}
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`text-xs font-medium ${
+                          day.isFloatingHoliday
+                            ? 'text-purple-600 dark:text-purple-400'
+                            : 'text-blue-600 dark:text-blue-400'
+                        }`}
+                      >
+                        {day.dayOfWeek}
+                      </span>
+                      {day.isFloatingHoliday && (
+                        <span className="px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide rounded bg-purple-200/80 dark:bg-purple-800/60 text-purple-800 dark:text-purple-200">
+                          Floating
+                        </span>
+                      )}
                     </div>
                     <div className="text-sm font-semibold text-gray-800 dark:text-gray-200">
                       {day.monthName} {day.day}
                     </div>
                   </div>
-                  <ChevronRight className="w-4 h-4 text-blue-500 dark:text-blue-400 opacity-0 group-hover:opacity-100 transition-opacity" />
+                  <ChevronRight
+                    className={`w-4 h-4 opacity-0 group-hover:opacity-100 transition-opacity ${
+                      day.isFloatingHoliday
+                        ? 'text-purple-500 dark:text-purple-400'
+                        : 'text-blue-500 dark:text-blue-400'
+                    }`}
+                  />
                 </button>
-                <div className="flex items-center gap-2 border-l border-blue-200 dark:border-blue-800 pl-2">
+                <div
+                  className={`flex items-center gap-2 border-l pl-2 ${
+                    day.isFloatingHoliday
+                      ? 'border-purple-200 dark:border-purple-800'
+                      : 'border-blue-200 dark:border-blue-800'
+                  }`}
+                >
                   <label className="flex items-center gap-1.5 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={day.isHalfDay}
                       onChange={() => onHalfDayToggle(day.date)}
-                      className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500 focus:ring-2 cursor-pointer"
+                      className={`w-4 h-4 border-gray-300 rounded focus:ring-2 cursor-pointer ${
+                        day.isFloatingHoliday
+                          ? 'text-purple-600 focus:ring-purple-500'
+                          : 'text-blue-600 focus:ring-blue-500'
+                      }`}
                     />
                     <span className="text-xs font-medium text-gray-600 dark:text-gray-400 whitespace-nowrap">
-                      {day.isHalfDay ? '4h' : '8h'}
+                      {day.isHalfDay ? `${hoursPerDay / 2}h` : `${hoursPerDay}h`}
                     </span>
                   </label>
                 </div>

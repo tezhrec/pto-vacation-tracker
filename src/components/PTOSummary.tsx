@@ -5,11 +5,19 @@ interface PTOSummaryProps {
   usedHours: number;
   vacationDays: number;
   floatingHours?: number;
+  usedFloatingHours?: number;
 }
 
-export function PTOSummary({ totalHours, usedHours, vacationDays, floatingHours }: PTOSummaryProps) {
+export function PTOSummary({
+  totalHours,
+  usedHours,
+  vacationDays,
+  floatingHours,
+  usedFloatingHours = 0,
+}: PTOSummaryProps) {
   const remainingHours = totalHours - usedHours;
   const percentageUsed = totalHours > 0 ? (usedHours / totalHours) * 100 : 0;
+  const remainingFloatingHours = (floatingHours ?? 0) - usedFloatingHours;
 
   return (
     <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 transition-colors">
@@ -64,14 +72,27 @@ export function PTOSummary({ totalHours, usedHours, vacationDays, floatingHours 
         </div>
 
         {floatingHours !== undefined && floatingHours > 0 && (
-          <div className="flex items-center justify-between p-3 bg-purple-50 dark:bg-purple-900/20 border border-purple-100 dark:border-purple-900/40 rounded-lg text-sm">
-            <span className="font-medium text-purple-800 dark:text-purple-300 flex items-center gap-1.5">
-              <Sparkles className="w-4 h-4 text-purple-600 dark:text-purple-400" />
-              Floating Holiday Bank
-            </span>
-            <span className="font-bold text-purple-700 dark:text-purple-300">
-              +{floatingHours} hrs
-            </span>
+          <div className="p-3 bg-purple-50 dark:bg-purple-900/20 border border-purple-100 dark:border-purple-900/40 rounded-lg text-sm space-y-1.5">
+            <div className="flex items-center justify-between">
+              <span className="font-medium text-purple-800 dark:text-purple-300 flex items-center gap-1.5">
+                <Sparkles className="w-4 h-4 text-purple-600 dark:text-purple-400" />
+                Floating Holiday Bank
+              </span>
+              <span
+                className={`font-bold ${
+                  remainingFloatingHours < 0
+                    ? 'text-red-600 dark:text-red-400'
+                    : 'text-purple-700 dark:text-purple-300'
+                }`}
+              >
+                {remainingFloatingHours} / {floatingHours} hrs left
+              </span>
+            </div>
+            {usedFloatingHours > 0 && (
+              <div className="text-xs text-purple-700/80 dark:text-purple-300/80 text-right">
+                {usedFloatingHours} hrs used
+              </div>
+            )}
           </div>
         )}
       </div>

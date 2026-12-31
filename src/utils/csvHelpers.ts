@@ -1,11 +1,12 @@
 import { SelectedDay } from '../types';
 
 export function exportToCSV(selectedDays: SelectedDay[], year: number): void {
-  const headers = ['Date', 'Is Federal Holiday', 'Is Half Day'];
+  const headers = ['Date', 'Is Federal Holiday', 'Is Half Day', 'Is Floating Holiday'];
   const rows = selectedDays.map(day => [
     day.date,
     day.isFederalHoliday ? 'true' : 'false',
-    day.isHalfDay ? 'true' : 'false'
+    day.isHalfDay ? 'true' : 'false',
+    day.isFloatingHoliday ? 'true' : 'false'
   ]);
 
   const csvContent = [
@@ -46,7 +47,7 @@ export function importFromCSV(file: File): Promise<SelectedDay[]> {
         const selectedDays: SelectedDay[] = [];
 
         for (const line of dataLines) {
-          const [date, isFederalHolidayStr, isHalfDayStr] = line.split(',').map(s => s.trim());
+          const [date, isFederalHolidayStr, isHalfDayStr, isFloatingHolidayStr] = line.split(',').map(s => s.trim());
 
           if (!date) continue;
 
@@ -59,7 +60,8 @@ export function importFromCSV(file: File): Promise<SelectedDay[]> {
           selectedDays.push({
             date,
             isFederalHoliday: isFederalHolidayStr?.toLowerCase() === 'true',
-            isHalfDay: isHalfDayStr?.toLowerCase() === 'true'
+            isHalfDay: isHalfDayStr?.toLowerCase() === 'true',
+            isFloatingHoliday: isFloatingHolidayStr?.toLowerCase() === 'true'
           });
         }
 
